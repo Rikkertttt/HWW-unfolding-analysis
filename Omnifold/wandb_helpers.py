@@ -1,3 +1,4 @@
+import os
 import wandb
 import numpy as np
 import tensorflow as tf
@@ -10,6 +11,8 @@ def init_omnifold_run(
     theta_unknown_S: np.ndarray,
     extra_config: Optional[Dict[str, Any]] = None,
     run_name: Optional[str] = None,
+    entity: Optional[str] = None,
+    project: str = "hww-omnifold",
 ) -> None:
     config: Dict[str, Any] = {
         "iterations": iterations,
@@ -21,8 +24,8 @@ def init_omnifold_run(
         config.update(extra_config)
 
     wandb.init(
-        entity="rikvanrhee-nikhef-master",
-        project="hww-omnifold",
+        entity=entity or os.environ.get("WANDB_ENTITY"),
+        project=project,
         name=run_name,
         config=config,
     )
