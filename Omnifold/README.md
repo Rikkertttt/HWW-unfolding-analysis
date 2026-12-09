@@ -64,3 +64,33 @@ Loads and matches prior and data events via `get_all_data_omnifold`, trains the 
 **2. Plot results** (`unfolding/unfolding_plotting.py`)
 
 Loads the saved parquets and weights, computes any observable directly from `EventObjects`, and applies weights at histogram time. Observables do not need to be training features.
+
+***
+
+## How to Run
+
+All scripts resolve the repository root automatically and write outputs under `unfolding/runs/`.
+
+By default, the unfolding scripts look for input datasets in `<repo>/data/`. If your data is stored elsewhere, set `HWW_DATA_DIR` before running:
+
+```bash
+export HWW_DATA_DIR=/path/to/your/data
+```
+
+**Run YDF unfolding:**
+
+```bash
+python unfolding/run_ydf_unfolding.py
+```
+
+**Run Keras unfolding** (uses your default Weights & Biases entity, or set `WANDB_ENTITY`):
+
+```bash
+python unfolding/run_unfolding.py
+```
+
+**Generate plots** (update `PATH` in `unfolding/unfolding_plotting.py` to point to the run folder under `unfolding/runs/`):
+
+```bash
+python unfolding/unfolding_plotting.py
+```
