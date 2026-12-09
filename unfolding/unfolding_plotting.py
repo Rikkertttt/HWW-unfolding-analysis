@@ -8,7 +8,7 @@ if str(REPO_ROOT) not in sys.path:
 
 import numpy as np
 import awkward as ak
-from Omnifold.plotting import open_saved_weights, plot_omnifold_overview, plot_closure_summary, plot_weight_distributions
+from Omnifold.plotting import open_saved_weights, plot_omnifold_overview, plot_closure_summary, plot_weight_distributions, plot_single_feature_full
 from Omnifold.features import build_feature_rows
 from helpers.read_data import load_events
 
@@ -117,3 +117,16 @@ for row in rows:
         data_name=DATA_NAME,
     )
 print("Plotted summary")
+
+
+# 4. Dedicated full-view plot for Higgs M_T only
+mt_row = next((r for r in rows if r["feature"] == "higgs_mass"), None)
+if mt_row is not None:
+    plot_single_feature_full(
+        feature_row=mt_row,
+        outdir=PATH,
+        filename=f"omnifold_full_higgs_mass_{RUN_NAME}",
+        title=f"OmniFold full $M_T$ comparison — {RUN_NAME}",
+        prior_data_name=PRIOR_DATA_NAMES,
+    )
+    print("Plotted full Higgs M_T comparison")
