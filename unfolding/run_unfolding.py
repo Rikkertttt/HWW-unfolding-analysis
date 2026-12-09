@@ -2,7 +2,11 @@ import os
 os.environ["TF_XLA_FLAGS"] = "--tf_xla_auto_jit=0"
 
 import sys
-sys.path.append("/user/rvanrhee/projects_rik/HWW-unfolding-analysis")
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 import numpy as np
 import tensorflow as tf
@@ -15,14 +19,16 @@ from Omnifold.features import make_features, make_cfg, make_theta_and_scale
 from helpers.read_data import save_events
 from helpers.data_loading import get_all_data_omnifold
 
-prior_gen_DIR  = "/data/atlas/users/rvanrhee/hww_METisNeutrino/full_selection/gen/"
-prior_reco_DIR = "/data/atlas/users/rvanrhee/hww_METisNeutrino/full_selection/reco/"
-data_gen_DIR   = "/data/atlas/users/rvanrhee/wwjj_parquet/full_selection/gen/"
-data_reco_DIR  = "/data/atlas/users/rvanrhee/wwjj_parquet/full_selection/reco/"
+DATA_DIR = Path(os.environ.get("HWW_DATA_DIR", REPO_ROOT / "data"))
+
+prior_gen_DIR  = str(DATA_DIR / "hww_METisNeutrino/full_selection/gen")
+prior_reco_DIR = str(DATA_DIR / "hww_METisNeutrino/full_selection/reco")
+data_gen_DIR   = str(DATA_DIR / "wwjj_parquet/full_selection/gen")
+data_reco_DIR  = str(DATA_DIR / "wwjj_parquet/full_selection/reco")
 
 wbname = "omnifold_hww_wwjj_rotated"
 
-OUTDIR = "/user/rvanrhee/projects_rik/HWW-unfolding-analysis/unfolding/wwjj_mlp_rotated_v2_set_to_j1/"
+OUTDIR = str(REPO_ROOT / "unfolding" / "runs" / "wwjj_mlp_rotated_v2_set_to_j1")
 os.makedirs(OUTDIR, exist_ok=True)
 
 
@@ -37,11 +43,24 @@ prior_gen_events, prior_reco_events, data_gen_events, data_reco_events = get_all
 assert data_gen_events is not None
 
 features = [
-    "j1_pt", "j1_eta", "j1_phi",
-    "j2_pt", "j2_eta", "j2_phi",
-    "electron_pt", "electron_eta", "electron_phi",
-    "muon_pt", "muon_eta", "muon_phi",
+    # Individual kinematics
+    "j1_pt", "j1_eta",
+    "j2_pt", "j2_eta",
+    "electron_pt", "electron_eta",
+    "muon_pt", "muon_eta",
+    "met_pt",
+
+    # Dijet system
+    "m_jj", "jj_delta_eta", "jj_delta_phi", "jj_delta_R",
+
+    # Dilepton system
+    "ll_mass", "ll_pt", "ll_delta_phi", "ll_delta_eta", "ll_delta_R",
+
+    # Jet-lepton system
+    "j1_lep_delta_eta", "j2_lep_delta_eta",
+    "j1_lep_delta_R", "j2_lep_delta_R",
 ]
+
 feature_cfg = make_cfg(features)
 
 # Augment the prior events by rotating and inverting

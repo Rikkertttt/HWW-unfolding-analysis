@@ -1,6 +1,10 @@
 import os
 import sys
-sys.path.append("/user/rvanrhee/projects_rik/HWW-unfolding-analysis")
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 import numpy as np
 import awkward as ak
@@ -12,18 +16,18 @@ from helpers.read_data import load_events
 # Configuration
 # ==============================================================================
 # Directory where weights and matched parquet files are saved
-PATH = "/user/rvanrhee/projects_rik/HWW-unfolding-analysis/unfolding/runs/ydf_datawwjj_priorhwwttbar"
+PATH = str(REPO_ROOT / "unfolding" / "runs" / "ydf_datahww_priorwwjjttbar")
 
 # Run label used in filenames and titles (defaults to the folder name in PATH)
 RUN_NAME = os.path.basename(os.path.normpath(PATH))
 
 # Display names for legends and titles
-PRIOR_NAME = "HWW + ttbar prior"   # Name of simulation / prior
-DATA_NAME  = "WWjj data"             # Name of data / pseudo-data
+PRIOR_NAME = "WWjj + ttbar prior"   # Name of simulation / prior
+DATA_NAME  = "HWW data"             # Name of data / pseudo-data
 
 # Optional settings
 CLIP_PERCENTILE = 99.9
-EXTRA_FEATURES  = ["higgs_mass"]
+EXTRA_FEATURES  = ["higgs_mass", "higgs_mass_not0"]
 WEIGHT_BINS     = 150
 # ==============================================================================
 
