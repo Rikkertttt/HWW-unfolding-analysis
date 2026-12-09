@@ -12,9 +12,9 @@ import json
 from Omnifold.omnifold_ydf import omnifold_ydf
 from Omnifold.features import make_features, make_cfg, make_theta_and_scale
 from helpers.read_data import save_events
-from helpers.data_loading import get_all_data_omnifold
+from helpers.data_loading import get_all_data_omnifold, resolve_data_dir
 
-DATA_DIR = Path(os.environ.get("HWW_DATA_DIR", REPO_ROOT / "data"))
+DATA_DIR = resolve_data_dir(REPO_ROOT)
 
 gen_DIR_hww    = str(DATA_DIR / "hww_METisNeutrino/full_selection/gen")
 reco_DIR_hww   = str(DATA_DIR / "hww_METisNeutrino/full_selection/reco")

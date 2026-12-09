@@ -1,5 +1,20 @@
+import os
+from pathlib import Path
 from helpers.read_data import load_multiple_events, match_events, EventObjects
 from typing import List, Optional, Union
+
+
+def resolve_data_dir(repo_root: Path) -> Path:
+    """Resolve the base data directory from HWW_DATA_DIR or <repo_root>/data."""
+    data_dir = Path(os.environ.get("HWW_DATA_DIR", repo_root / "data"))
+    print(f"Using data directory: {data_dir}")
+    if not data_dir.is_dir():
+        raise FileNotFoundError(
+            f"Data directory not found: {data_dir}. "
+            "Place your data there or set the HWW_DATA_DIR environment variable "
+            "(e.g. `export HWW_DATA_DIR=/path/to/data`)."
+        )
+    return data_dir
 
 
 def _load_process_events(

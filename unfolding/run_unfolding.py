@@ -17,9 +17,9 @@ from Omnifold.omnifold import omnifold
 from Omnifold.models import build_omnifold_classifier
 from Omnifold.features import make_features, make_cfg, make_theta_and_scale
 from helpers.read_data import save_events
-from helpers.data_loading import get_all_data_omnifold
+from helpers.data_loading import get_all_data_omnifold, resolve_data_dir
 
-DATA_DIR = Path(os.environ.get("HWW_DATA_DIR", REPO_ROOT / "data"))
+DATA_DIR = resolve_data_dir(REPO_ROOT)
 
 prior_gen_DIR  = str(DATA_DIR / "hww_METisNeutrino/full_selection/gen")
 prior_reco_DIR = str(DATA_DIR / "hww_METisNeutrino/full_selection/reco")
