@@ -1,7 +1,15 @@
 import os
 from pathlib import Path
-from helpers.read_data import load_multiple_events, match_events, EventObjects
-from typing import List, Optional, Union
+from typing import List, NamedTuple, Optional, Union
+from helpers.read_data import EventObjects, load_multiple_events, match_events
+
+
+class OmniFoldDataset(NamedTuple):
+    """Matched prior and data event sets for OmniFold."""
+    prior_gen: EventObjects
+    prior_reco: EventObjects
+    data_gen: Optional[EventObjects]
+    data_reco: EventObjects
 
 
 def resolve_data_dir(repo_root: Path) -> Path:
@@ -17,6 +25,11 @@ def resolve_data_dir(repo_root: Path) -> Path:
     return data_dir
 
 
+def _to_paths(paths: Union[str, List[str]]) -> List[str]:
+    """Normalise a single directory path or list of paths to a list."""
+    return [paths] if isinstance(paths, str) else paths
+
+
 def _load_process_events(
     reco_path: str,
     gen_path: Optional[str] = None,
@@ -30,128 +43,139 @@ def _load_process_events(
         print(f"Loading {label} reco: {reco_path}")
     reco = load_multiple_events(DIR=reco_path, max_files=max_reco_files)
 
-    gen = None
-    if gen_path is not None:
-        if verbose:
-            print(f"Loading {label} gen:  {gen_path}")
-        gen = load_multiple_events(DIR=gen_path, max_files=max_gen_files)
+    if gen_path is None:
+        return None, reco
 
-        # Match gen <-> reco within this process
-        gen_mask, reco_mask = match_events(gen, reco)
-        gen = gen[gen_mask]
-        reco = reco[reco_mask]
-        if verbose:
-            print(f"  Matched {label} events: {len(reco)}")
+    if verbose:
+        print(f"Loading {label} gen:  {gen_path}")
+    gen = load_multiple_events(DIR=gen_path, max_files=max_gen_files)
+
+    gen_mask, reco_mask = match_events(gen, reco)
+    gen = gen[gen_mask]
+    reco = reco[reco_mask]
+    if verbose:
+        print(f"  Matched {label} events: {len(reco)}")
 
     return gen, reco
 
 
-def get_all_data_omnifold(
-    prior_reco_events_path: Union[str, List[str]],
-    prior_gen_events_path:  Union[str, List[str]],
-    data_reco_events_path:  Optional[Union[str, List[str]]] = None,
-    data_gen_events_path:   Optional[Union[str, List[str]]] = None,
-    max_files:              Optional[List[Optional[int]]] = None,
-    closure_test:           bool = False,
-    verbose:                bool = False,
-) -> tuple[EventObjects, EventObjects, Optional[EventObjects], EventObjects]:
-    """
-    Load and match prior (sim) and data events for OmniFold.
+def _load_sample(
+    reco_paths: Union[str, List[str]],
+    gen_paths: Optional[Union[str, List[str]]] = None,
+    max_reco_files: Optional[int] = None,
+    max_gen_files: Optional[int] = None,
+    verbose: bool = False,
+    label: str = "Sample",
+) -> tuple[Optional[EventObjects], EventObjects]:
+    """Load and combine one or more process directories into (gen, reco) EventObjects."""
+    reco_list = _to_paths(reco_paths)
+    if not reco_list:
+        raise ValueError(f"{label} reco_paths must not be empty")
 
-    Prior events are matched gen<->reco by (file_id, event_id).
+    gen_list: Optional[List[str]] = None
+    if gen_paths is not None:
+        gen_list = _to_paths(gen_paths)
+        if len(reco_list) != len(gen_list):
+            raise ValueError(
+                f"Number of {label.lower()} reco folders ({len(reco_list)}) "
+                f"must match number of gen folders ({len(gen_list)})"
+            )
 
-    Supports either a single directory path (str) or a list of directory paths (List[str])
-    for combining multiple processes (e.g. HWW + ttbar).
+    combined_gen: Optional[EventObjects] = None
+    combined_reco: Optional[EventObjects] = None
 
-    If closure_test=True, the matched prior reco events are split in half:
-    one half is used as the prior, the other as pseudo-data. No external
-    data paths are needed in this mode.
-
-    Otherwise, data_reco_events_path must be provided. data_gen_events_path
-    is optional and only used for stress tests where truth-level data is available.
-    """
-
-    if max_files is None:
-        max_files = [None, None, None, None]
-
-    # Normalize prior paths to lists
-    prior_reco_paths = [prior_reco_events_path] if isinstance(prior_reco_events_path, str) else prior_reco_events_path
-    prior_gen_paths  = [prior_gen_events_path]  if isinstance(prior_gen_events_path, str)  else prior_gen_events_path
-
-    if len(prior_reco_paths) != len(prior_gen_paths):
-        raise ValueError("Number of prior reco folders must match number of prior gen folders")
-
-    # --- Load & match prior (loop over folders and combine with +) ---
-    prior_gen_events: Optional[EventObjects] = None
-    prior_reco_events: Optional[EventObjects] = None
-
-    for i, (r_dir, g_dir) in enumerate(zip(prior_reco_paths, prior_gen_paths)):
-        g, r = _load_process_events(
+    for i, r_dir in enumerate(reco_list):
+        g_dir = gen_list[i] if gen_list is not None else None
+        proc_label = f"{label} [{i + 1}/{len(reco_list)}]"
+        gen, reco = _load_process_events(
             reco_path=r_dir,
             gen_path=g_dir,
-            max_reco_files=max_files[1],
-            max_gen_files=max_files[0],
+            max_reco_files=max_reco_files,
+            max_gen_files=max_gen_files,
             verbose=verbose,
-            label=f"Prior [{i+1}/{len(prior_reco_paths)}]",
+            label=proc_label,
         )
-        if g is None:
-            raise ValueError(f"Failed to load prior gen events from {g_dir}")
+        combined_reco = reco if combined_reco is None else (combined_reco + reco)
+        if gen is not None:
+            combined_gen = gen if combined_gen is None else (combined_gen + gen)
 
-        prior_gen_events  = g if prior_gen_events is None else (prior_gen_events + g)
-        prior_reco_events = r if prior_reco_events is None else (prior_reco_events + r)
+    assert combined_reco is not None
+    if verbose and len(reco_list) > 1:
+        print(f"\nTotal combined {label.lower()} events: {len(combined_reco)}")
 
-    if prior_gen_events is None or prior_reco_events is None:
-        raise ValueError("No prior events found. Please check prior_gen_events_path and prior_reco_events_path.")
+    return combined_gen, combined_reco
 
-    if verbose and len(prior_reco_paths) > 1:
-        print(f"\nTotal combined prior events: {len(prior_reco_events)}")
 
-    # --- Closure test: split matched prior reco in half ---
+def _split_for_closure_test(
+    gen_events: EventObjects,
+    reco_events: EventObjects,
+) -> OmniFoldDataset:
+    """Split matched prior events in half into prior and pseudo-data."""
+    half = len(reco_events) // 2
+    return OmniFoldDataset(
+        prior_gen=gen_events[:half],
+        prior_reco=reco_events[:half],
+        data_gen=gen_events[half:],
+        data_reco=reco_events[half:],
+    )
+
+
+def get_all_data_omnifold(
+    prior_reco_events_path: Union[str, List[str]],
+    prior_gen_events_path: Union[str, List[str]],
+    data_reco_events_path: Optional[Union[str, List[str]]] = None,
+    data_gen_events_path: Optional[Union[str, List[str]]] = None,
+    max_prior_reco_files: Optional[int] = None,
+    max_prior_gen_files: Optional[int] = None,
+    max_data_reco_files: Optional[int] = None,
+    max_data_gen_files: Optional[int] = None,
+    closure_test: bool = False,
+    verbose: bool = False,
+) -> OmniFoldDataset:
+    """Load and match prior (simulation) and data events for OmniFold.
+
+    Prior events are matched gen<->reco by ``(file_id, event_id)``.
+    Supports either a single directory path (``str``) or a list of paths
+    (``List[str]``) for combining multiple processes (e.g. HWW + ttbar).
+
+    If ``closure_test=True``, the matched prior events are split in half:
+    one half is used as the prior, the other as pseudo-data, and external
+    data paths are not needed.
+
+    Otherwise, ``data_reco_events_path`` must be provided. ``data_gen_events_path``
+    is optional and only used for stress tests where truth-level data is available.
+    """
+    prior_gen, prior_reco = _load_sample(
+        reco_paths=prior_reco_events_path,
+        gen_paths=prior_gen_events_path,
+        max_reco_files=max_prior_reco_files,
+        max_gen_files=max_prior_gen_files,
+        verbose=verbose,
+        label="Prior",
+    )
+    if prior_gen is None:
+        raise ValueError("Failed to load prior gen events.")
+
     if closure_test:
         if verbose:
-            print("\nClosure test mode: splitting prior reco into prior / pseudo-data")
-        n = len(prior_reco_events)
-        half = n // 2
+            print("\nClosure test mode: splitting prior into prior / pseudo-data")
+        return _split_for_closure_test(prior_gen, prior_reco)
 
-        data_gen_events   = prior_gen_events[half:]
-        data_reco_events  = prior_reco_events[half:]
-        prior_gen_events  = prior_gen_events[:half]
-        prior_reco_events = prior_reco_events[:half]
-
-        return prior_gen_events, prior_reco_events, data_gen_events, data_reco_events
-
-    # --- Load external data ---
     if data_reco_events_path is None:
         raise ValueError("data_reco_events_path must be provided when closure_test=False")
 
-    data_reco_paths = [data_reco_events_path] if isinstance(data_reco_events_path, str) else data_reco_events_path
-    data_gen_paths  = None
-    if data_gen_events_path is not None:
-        data_gen_paths = [data_gen_events_path] if isinstance(data_gen_events_path, str) else data_gen_events_path
-        if len(data_reco_paths) != len(data_gen_paths):
-            raise ValueError("Number of data reco folders must match number of data gen folders")
+    data_gen, data_reco = _load_sample(
+        reco_paths=data_reco_events_path,
+        gen_paths=data_gen_events_path,
+        max_reco_files=max_data_reco_files,
+        max_gen_files=max_data_gen_files,
+        verbose=verbose,
+        label="Data",
+    )
 
-    data_reco_events: Optional[EventObjects] = None
-    data_gen_events: Optional[EventObjects] = None
-
-    for i, r_dir in enumerate(data_reco_paths):
-        g_dir = data_gen_paths[i] if data_gen_paths is not None else None
-        g, r = _load_process_events(
-            reco_path=r_dir,
-            gen_path=g_dir,
-            max_reco_files=max_files[2],
-            max_gen_files=max_files[3],
-            verbose=verbose,
-            label=f"Data [{i+1}/{len(data_reco_paths)}]",
-        )
-        data_reco_events = r if data_reco_events is None else (data_reco_events + r)
-        if g is not None:
-            data_gen_events = g if data_gen_events is None else (data_gen_events + g)
-
-    if data_reco_events is None:
-        raise ValueError("No data reco events found. Please check data_reco_events_path.")
-
-    if verbose and len(data_reco_paths) > 1:
-        print(f"\nTotal combined data events: {len(data_reco_events)}")
-
-    return prior_gen_events, prior_reco_events, data_gen_events, data_reco_events
+    return OmniFoldDataset(
+        prior_gen=prior_gen,
+        prior_reco=prior_reco,
+        data_gen=data_gen,
+        data_reco=data_reco,
+    )
