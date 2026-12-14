@@ -41,15 +41,21 @@ Container for index-aligned per-event physics objects (`event_id`, `jets`, `muon
 
 High-level data resolution, process-level loading, and OmniFold dataset preparation built on `read_data.py`.
 
+### `OmniFoldDataset`
+
+`NamedTuple` holding `(prior_gen, prior_reco, data_gen, data_reco)` `EventObjects` (supports both tuple unpacking and named attribute access).
+
 ### Functions
 
 - **`resolve_data_dir(repo_root)`** — Resolves the base data directory from the `HWW_DATA_DIR` environment variable, falling back to `<repo_root>/data`. Raises `FileNotFoundError` if the directory does not exist.
+- **`_to_paths(paths)`** — Normalises a single directory path (`str`) or `List[str]` into a `List[str]`.
 - **`_load_process_events(reco_path, gen_path=None, max_reco_files=None, max_gen_files=None, verbose=False, label="")`** — Internal helper that loads reconstructed events from `reco_path` (and optionally generator-level events from `gen_path`) via `load_multiple_events`. When `gen_path` is provided, matches gen and reco events with `match_events` and returns `(gen, reco)` filtered to matched events; otherwise returns `(None, reco)`.
-- **`get_all_data_omnifold(prior_reco_events_path, prior_gen_events_path, data_reco_events_path=None, data_gen_events_path=None, max_files=None, closure_test=False, verbose=False)`** — Loads and matches prior (simulation) and data events for OmniFold, returning `(prior_gen_events, prior_reco_events, data_gen_events, data_reco_events)`:
+- **`_load_sample(reco_paths, gen_paths=None, max_reco_files=None, max_gen_files=None, verbose=False, label="Sample")`** — Normalises `str | List[str]` paths, validates that reco and gen path lists match in length, loads each process via `_load_process_events`, and combines them with `+` into `(gen, reco)`.
+- **`_split_for_closure_test(gen_events, reco_events)`** — Splits matched prior events in half (`[:half]` as prior, `[half:]` as pseudo-data) and returns an `OmniFoldDataset`.
+- **`get_all_data_omnifold(prior_reco_events_path, prior_gen_events_path, data_reco_events_path=None, data_gen_events_path=None, max_prior_reco_files=None, max_prior_gen_files=None, max_data_reco_files=None, max_data_gen_files=None, closure_test=False, verbose=False)`** — Loads and matches prior (simulation) and data events for OmniFold, returning an `OmniFoldDataset`:
   - Accepts either a single directory path (`str`) or a list of directory paths (`List[str]`) to combine multiple processes (e.g., `ttbar` + `wwjj`).
-  - Loads and matches gen/reco pairs per process via `_load_process_events`, then concatenates processes with `+`.
-  - `max_files`, if provided, is a 4-element list `[max_prior_gen, max_prior_reco, max_data_reco, max_data_gen]`.
-  - When `closure_test=True`, splits the matched prior events in half (`[:half]` as prior, `[half:]` as pseudo-data) without requiring external data paths.
+  - Uses explicit per-sample file limits (`max_prior_reco_files`, `max_prior_gen_files`, `max_data_reco_files`, `max_data_gen_files`).
+  - When `closure_test=True`, splits the matched prior events in half via `_split_for_closure_test` without requiring external data paths.
   - When `closure_test=False`, requires `data_reco_events_path` and optionally loads `data_gen_events_path` (for stress tests where truth-level data is available).
 
 ---
@@ -60,6 +66,6 @@ Histogram plotting utilities for inspecting and comparing Awkward Array observab
 
 ### Functions
 
-- **`plot_hist(data, filename=None, *, show=False, title="", xlabel="", ylabel="Entries", show_mean_std=False, bins=50, density=False)`** — Converts `data` with `ak.to_numpy` and plots a step histogram, returning `(fig, ax)`. Supports normalization (`density=True`), an optional `Entries` / `Mean` / `Std` annotation box (`show_mean_std=True`), displaying via `plt.show()` (`show=True`), and saving both `<filename>.pdf` and `<filename>.png` when `filename` is given.
-- **`plot_comparison_hist(data, datanames=None, filename=None, *, show=False, title="", xlabel="", ylabel="Entries", bins=50, density=False, ratio=False, xlim=None)`** — Flattens each `ak.Array` in `data` (`ak.ravel`) and plots overlaid step histograms using shared bin edges spanning the global min/max across all datasets, returning `(fig, ax_main)`. Supports custom legend labels (`datanames`), normalization (`density=True`), x-axis bounds (`xlim`), an optional lower ratio panel relative to the first dataset (`ratio=True`, y-limits `(0.5, 1.5)`), displaying (`show=True`), and saving `<filename>.pdf` when `filename` is given.
+- **`plot_hist(data, filename=None, *, show=False, title="", xlabel="", ylabel="Entries", show_mean_std=False, bins=50, density=False)`** — Converts `data` with `ak.to_numpy` and plots a step histogram, returning `(fig, ax)`. Supports normalisation (`density=True`), an optional `Entries` / `Mean` / `Std` annotation box (`show_mean_std=True`), displaying via `plt.show()` (`show=True`), and saving both `<filename>.pdf` and `<filename>.png` when `filename` is given.
+- **`plot_comparison_hist(data, datanames=None, filename=None, *, show=False, title="", xlabel="", ylabel="Entries", bins=50, density=False, ratio=False, xlim=None)`** — Flattens each `ak.Array` in `data` (`ak.ravel`) and plots overlaid step histograms using shared bin edges spanning the global min/max across all datasets, returning `(fig, ax_main)`. Supports custom legend labels (`datanames`), normalisation (`density=True`), x-axis bounds (`xlim`), an optional lower ratio panel relative to the first dataset (`ratio=True`, y-limits `(0.5, 1.5)`), displaying (`show=True`), and saving `<filename>.pdf` when `filename` is given.
 
