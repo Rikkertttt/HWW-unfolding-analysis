@@ -51,3 +51,15 @@ High-level data resolution, process-level loading, and OmniFold dataset preparat
   - `max_files`, if provided, is a 4-element list `[max_prior_gen, max_prior_reco, max_data_reco, max_data_gen]`.
   - When `closure_test=True`, splits the matched prior events in half (`[:half]` as prior, `[half:]` as pseudo-data) without requiring external data paths.
   - When `closure_test=False`, requires `data_reco_events_path` and optionally loads `data_gen_events_path` (for stress tests where truth-level data is available).
+
+---
+
+## `plotting_features.py`
+
+Histogram plotting utilities for inspecting and comparing Awkward Array observables.
+
+### Functions
+
+- **`plot_hist(data, filename=None, *, show=False, title="", xlabel="", ylabel="Entries", show_mean_std=False, bins=50, density=False)`** — Converts `data` with `ak.to_numpy` and plots a step histogram, returning `(fig, ax)`. Supports normalization (`density=True`), an optional `Entries` / `Mean` / `Std` annotation box (`show_mean_std=True`), displaying via `plt.show()` (`show=True`), and saving both `<filename>.pdf` and `<filename>.png` when `filename` is given.
+- **`plot_comparison_hist(data, datanames=None, filename=None, *, show=False, title="", xlabel="", ylabel="Entries", bins=50, density=False, ratio=False, xlim=None)`** — Flattens each `ak.Array` in `data` (`ak.ravel`) and plots overlaid step histograms using shared bin edges spanning the global min/max across all datasets, returning `(fig, ax_main)`. Supports custom legend labels (`datanames`), normalization (`density=True`), x-axis bounds (`xlim`), an optional lower ratio panel relative to the first dataset (`ratio=True`, y-limits `(0.5, 1.5)`), displaying (`show=True`), and saving `<filename>.pdf` when `filename` is given.
+
