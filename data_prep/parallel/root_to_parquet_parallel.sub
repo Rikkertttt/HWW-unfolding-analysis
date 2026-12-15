@@ -1,22 +1,31 @@
 # Executable: shell script that activates the venv and runs the python script
 executable = /user/rvanrhee/projects_rik/HWW-unfolding-analysis/data_prep/parallel/run_root_to_parquet_parallel.sh
-# Arguments passed to the shell script:
-#   $1 = full path to the ROOT file (set by HTCondor via $(file))
-#   $2 = base directory where parquet output will be saved
-#   $3 = add --met-is-neutrino to use neutrinos as MET, instead of GenMET
-arguments = $(file) /data/atlas/users/rvanrhee/hww_METisNeutrino --met-is-neutrino
 
 # Resources per job
 request_cpus   = 2
 request_memory = 16G
 
-
 +UseOS       = "el9"
-+JobCategory = "short"
++JobCategory = "express"
 
-# One error log per job
+# Per-job stdout, stderr, and HTCondor logs
+output = /user/rvanrhee/projects_rik/HWW-unfolding-analysis/data_prep/logs/root_to_parquet_$(Cluster)_$(Process).out
 error  = /user/rvanrhee/projects_rik/HWW-unfolding-analysis/data_prep/logs/root_to_parquet_$(Cluster)_$(Process).err
-log = /user/rvanrhee/projects_rik/HWW-unfolding-analysis/data_prep/logs/root_to_parquet_$(Cluster)_$(Process).log
+log    = /user/rvanrhee/projects_rik/HWW-unfolding-analysis/data_prep/logs/root_to_parquet_$(Cluster)_$(Process).log
 
-# Submit one job per ROOT file found in this directory
-queue file matching files /dcache/atlas/llehmann/Eventgeneration/standalone/hww/*.root`
+# Arguments passed to the shell script:
+#   $1 = full path to the ROOT file (set by HTCondor via $(file))
+#   $2 = base directory where parquet output will be saved
+#   $3+ = optional flags forwarded to root_to_parquet_parallel.py:
+#         --format {auto,delphes,physlite}
+#         --met-is-neutrino
+#         --no-recompute-met
+#         --no-truth-iso
+
+# --- Option A: ATLAS DAOD_PHYSLITE ---
+arguments = $(file) /data/atlas/users/rvanrhee/HWW_vbf_physlite --format auto
+queue file matching files /dcache/atlas/llehmann/hww_atlassamples/HWW_vbf/mc23_13p6TeV.601599.PhPy8EG_PDF4LHC21_VBFH125_WWlvlv.deriv.DAOD_PHYSLITE.e8557_e8586_s4369_s4370_r16083_r15970_p7461_tid53005827_00/*.pool.root*
+
+# --- Option B: Delphes standalone (uncomment to run instead) ---
+# arguments = $(file) /data/atlas/users/rvanrhee/ttbar_METisNeutrino --format delphes --met-is-neutrino
+# queue file matching files /dcache/atlas/llehmann/Eventgeneration/standalone/ttbar/*.root

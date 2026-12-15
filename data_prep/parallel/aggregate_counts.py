@@ -4,7 +4,7 @@
 import os
 from collections import defaultdict
 
-save_DIR_full = "/data/atlas/users/rvanrhee/eft_chwtil5p0_parquet/full_selection/"
+save_DIR_full = "/data/atlas/users/rvanrhee/HWW_vbf_physlite/full_selection/"
 
 for label, subdir in [("Reco", "reco/counts/"), ("Gen", "gen/counts/")]:
     totals = defaultdict(int)
