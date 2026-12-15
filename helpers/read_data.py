@@ -25,13 +25,15 @@ class EventObjects:
         electrons: ak.Array,
         met:       ak.Array,
         file_id:   Optional[np.ndarray] = None,
+        event_info: Optional[ak.Array] = None
     ):
         self.event_id  = event_id
         self.jets      = jets
         self.muons     = muons
         self.electrons = electrons
         self.met       = met
-        self.file_id   = file_id  # None until combined
+        self.file_id   = file_id
+        self.event_info = event_info
 
     def __add__(self, other: "EventObjects") -> "EventObjects":
         """Concatenate two EventObjects with unique file_id values.
@@ -59,6 +61,11 @@ class EventObjects:
                 c = ak.zip({f: c[f] for f in c.fields}, with_name="Momentum4D")
             return c
 
+        if self.event_info is not None and other.event_info is not None:
+            combined_info = ak.concatenate([self.event_info, other.event_info])
+        else:
+            combined_info = None
+
         return EventObjects(
             event_id  = np.concatenate([self.event_id,  other.event_id]),
             jets      = cat(self.jets,      other.jets),
@@ -66,6 +73,7 @@ class EventObjects:
             electrons = cat(self.electrons, other.electrons),
             met       = cat(self.met,       other.met),
             file_id   = np.concatenate([self_file_id, other_file_id]),
+            event_info = combined_info
         )
 
     def __getitem__(self, index):
@@ -76,6 +84,7 @@ class EventObjects:
             electrons   =self.electrons[index],
             met         =self.met[index],
             file_id     =self.file_id[index] if self.file_id is not None else None,
+            event_info  =self.event_info[index] if self.event_info is not None else None,
         )
 
     def __len__(self) -> int:
@@ -96,6 +105,7 @@ class EventObjects:
             electrons = shift_phi(self.electrons),
             met       = shift_phi(self.met),
             file_id   = self.file_id,
+            event_info= self.event_info
         )
 
     def rotate_to_j1(self):
@@ -116,6 +126,7 @@ class EventObjects:
             electrons = shift_phi(self.electrons),
             met       = shift_phi(self.met),
             file_id   = self.file_id,
+            event_info= self.event_info
         )
 
     def invert(self):
@@ -131,6 +142,7 @@ class EventObjects:
             electrons = invert_eta(self.electrons),
             met       = invert_eta(self.met),
             file_id   = self.file_id,
+            event_info= self.event_info
         )
 
 
@@ -371,6 +383,8 @@ def save_events(events: EventObjects, path: str) -> None:
     }
     if events.file_id is not None:
         data["file_id"] = events.file_id
+    if events.event_info is not None:
+        data["event_info"] = events.event_info
 
     ak.to_parquet(ak.Array(data), path)
 
@@ -385,6 +399,7 @@ def load_events(path: str) -> EventObjects:
         return ak.with_parameter(arr, "__record__", "Momentum4D")
 
     file_id = np.asarray(array["file_id"]) if "file_id" in array.fields else None
+    event_info = array["event_info"] if "event_info" in array.fields else None
 
     return EventObjects(
         event_id  = np.asarray(array["event_id"]),
@@ -393,6 +408,7 @@ def load_events(path: str) -> EventObjects:
         electrons = to_momentum4d(array["electrons"]),
         met       = to_momentum4d(array["met"]),
         file_id   = file_id,
+        event_info= event_info,
     )
 
 def load_multiple_events(DIR: str, max_files: Optional[int] = None) -> EventObjects:
