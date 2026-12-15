@@ -142,6 +142,7 @@ def main() -> None:
         electrons=gen_event.electrons[gen_event.electrons.pt > 15],
         muons=gen_event.muons[gen_event.muons.pt > 15],
         met=gen_event.met,
+        event_info=gen_event.event_info
     )
 
     # Preselection + full selection (gen)
