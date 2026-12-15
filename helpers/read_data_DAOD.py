@@ -3,7 +3,7 @@
 import awkward as ak
 import numpy as np
 
-from read_data import (
+from .read_data import (
     ELECTRON_MASS_GEV,
     MUON_MASS_GEV,
     EventObjects,
@@ -64,7 +64,7 @@ def load_physlite_reco(
         "AnalysisElectronsAuxDyn.phi",
         "AnalysisElectronsAuxDyn.charge",
         "AnalysisElectronsAuxDyn.DFCommonElectronsLHMedium",
-        "AnalysisElectronsAuxDyn.ptvarcone20_Nonprompt_All_MaxWeightTTVALooseCone_pt1000",
+        "AnalysisElectronsAuxDyn.ptvarcone30_Nonprompt_All_MaxWeightTTVALooseCone_pt1000",
         "AnalysisElectronsAuxDyn.topoetcone20",
         # MET Core (for soft track term)
         "MET_Core_AnalysisMETAuxDyn.mpx",
@@ -83,7 +83,7 @@ def load_physlite_reco(
     el_eta = arrays["AnalysisElectronsAuxDyn.eta"]
     el_abs_eta = np.abs(el_eta)
     el_trk_iso = (
-        arrays["AnalysisElectronsAuxDyn.ptvarcone20_Nonprompt_All_MaxWeightTTVALooseCone_pt1000"]
+        arrays["AnalysisElectronsAuxDyn.ptvarcone30_Nonprompt_All_MaxWeightTTVALooseCone_pt1000"]
         / arrays["AnalysisElectronsAuxDyn.pt"]
     )
     el_calo_iso = (
@@ -129,7 +129,7 @@ def load_physlite_reco(
     mu_mask = (
         (mu_pt > 15.0)
         & (np.abs(mu_eta) < 2.5)
-        & (arrays["AnalysisMuonsAuxDyn.quality"] <= 1)
+        & (arrays["AnalysisMuonsAuxDyn.quality"] >= 8)
         & (arrays["AnalysisMuonsAuxDyn.DFCommonMuonPassIDCuts"] == 1)
         & (mu_trk_iso < 0.06)
         & (mu_calo_iso < 0.15)
