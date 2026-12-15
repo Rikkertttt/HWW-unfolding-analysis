@@ -56,7 +56,7 @@ def load_physlite_reco(
         "AnalysisMuonsAuxDyn.charge",
         "AnalysisMuonsAuxDyn.quality",
         "AnalysisMuonsAuxDyn.DFCommonMuonPassIDCuts",
-        "AnalysisMuonsAuxDyn.ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt500",
+        "AnalysisMuonsAuxDyn.ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt1000",
         "AnalysisMuonsAuxDyn.topoetcone20",
         # Electrons
         "AnalysisElectronsAuxDyn.pt",
@@ -118,7 +118,7 @@ def load_physlite_reco(
     mu_pt = arrays["AnalysisMuonsAuxDyn.pt"] * MEV_TO_GEV
     mu_eta = arrays["AnalysisMuonsAuxDyn.eta"]
     mu_trk_iso = (
-        arrays["AnalysisMuonsAuxDyn.ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt500"]
+        arrays["AnalysisMuonsAuxDyn.ptvarcone30_Nonprompt_All_MaxWeightTTVA_pt1000"]
         / arrays["AnalysisMuonsAuxDyn.pt"]
     )
     mu_calo_iso = (
@@ -131,7 +131,7 @@ def load_physlite_reco(
         & (np.abs(mu_eta) < 2.5)
         & (arrays["AnalysisMuonsAuxDyn.quality"] >= 8)
         & (arrays["AnalysisMuonsAuxDyn.DFCommonMuonPassIDCuts"] == 1)
-        & (mu_trk_iso < 0.06)
+        & (mu_trk_iso < 0.04)
         & (mu_calo_iso < 0.15)
     )
 
@@ -382,7 +382,7 @@ def load_physlite_gen(
         mu_pt_mev = mu_pt / MEV_TO_GEV
         mu_mask = (
             mu_mask
-            & ((arrays["TruthMuonsAuxDyn.ptcone30"] / mu_pt_mev) < 0.06)
+            & ((arrays["TruthMuonsAuxDyn.ptcone30"] / mu_pt_mev) < 0.04)
             & ((arrays["TruthMuonsAuxDyn.etcone20"] / mu_pt_mev) < 0.15)
         )
 
